@@ -1,21 +1,15 @@
 <div align="center">
-    <img src="Ice/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width=200 height=200>
-    <h1>Ice</h1>
+    <img src="MenubarManager/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width=200 height=200>
+    <h1>MenubarManager</h1>
 </div>
 
-Ice is a powerful menu bar management tool. While its primary function is hiding and showing menu bar items, it aims to cover a wide variety of additional features to make it one of the most versatile menu bar tools available.
+MenubarManager is a powerful menu bar management tool. While its primary function is hiding and showing menu bar items, it aims to cover a wide variety of additional features to make it one of the most versatile menu bar tools available.
 
-![Banner](https://github.com/user-attachments/assets/4423085c-4e4b-4f3d-ad0f-90a217c03470)
-
-[![Download](https://img.shields.io/badge/download-latest-brightgreen?style=flat-square)](https://github.com/jordanbaird/Ice/releases/latest)
-![Platform](https://img.shields.io/badge/platform-macOS-blue?style=flat-square)
-![Requirements](https://img.shields.io/badge/requirements-macOS%2014%2B-fa4e49?style=flat-square)
-[![Sponsor](https://img.shields.io/badge/Sponsor%20%E2%9D%A4%EF%B8%8F-8A2BE2?style=flat-square)](https://github.com/sponsors/jordanbaird)
-[![Website](https://img.shields.io/badge/Website-015FBA?style=flat-square)](https://icemenubar.app)
-[![License](https://img.shields.io/github/license/jordanbaird/Ice?style=flat-square)](LICENSE)
+> [!IMPORTANT]
+> MenubarManager is a fork of [Ice](https://github.com/jordanbaird/Ice) by [Jordan Baird](https://github.com/jordanbaird). Most of the code and features come from the original project. See [Before Distributing This Fork](#before-distributing-this-fork) for the differences in build and signing settings.
 
 > [!NOTE]
-> Ice is currently in active development. Some features have not yet been implemented. Download the latest release [here](https://github.com/jordanbaird/Ice/releases/latest) and see the roadmap below for upcoming features.
+> MenubarManager is currently in active development. Some features have not yet been implemented. Download the latest release [here](https://github.com/jordanbaird/Ice/releases/latest) and see the roadmap below for upcoming features.
 
 <a href="https://www.buymeacoffee.com/jordanbaird" target="_blank">
     <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;">
@@ -25,11 +19,11 @@ Ice is a powerful menu bar management tool. While its primary function is hiding
 
 ### Manual Installation
 
-Download the "Ice.zip" file from the [latest release](https://github.com/jordanbaird/Ice/releases/latest) and move the unzipped app into your `Applications` folder.
+Download the "MenubarManager.zip" file from the [latest release](https://github.com/jordanbaird/Ice/releases/latest) and move the unzipped app into your `Applications` folder.
 
 ### Homebrew
 
-Install Ice using the following command:
+Install MenubarManager using the following command:
 
 ```sh
 brew install --cask jordanbaird-ice
@@ -69,7 +63,7 @@ brew install --cask jordanbaird-ice
 
 - [x] Toggle individual menu bar sections
 - [x] Show the search panel
-- [x] Enable/disable the Ice Bar
+- [x] Enable/disable the MenubarManager Bar
 - [x] Show/hide section divider icons
 - [x] Toggle application menus
 - [ ] Enable/disable auto rehide
@@ -81,32 +75,37 @@ brew install --cask jordanbaird-ice
 - [x] Automatic updates
 - [ ] Menu bar widgets
 
-## Why does Ice only support macOS 14 and later?
+## Why does MenubarManager only support macOS 14 and later?
 
-Ice uses a number of system APIs that are available starting in macOS 14. As such, there are no plans to support earlier versions of macOS.
+MenubarManager uses a number of system APIs that are available starting in macOS 14. As such, there are no plans to support earlier versions of macOS.
 
-## Gallery
+## Before Distributing This Fork
 
-#### Show hidden menu bar items below the menu bar
+This repository is a fork of [Ice](https://github.com/jordanbaird/Ice). Some settings still point to the original author's accounts and must be changed before distributing your own builds.
 
-![Ice Bar](https://github.com/user-attachments/assets/f1429589-6186-4e1b-8aef-592219d49b9b)
+### Code signing
 
-#### Drag-and-drop interface to arrange menu bar items
+- The target's bundle identifier is `com.rabelais88.menubarmanager` and its `DEVELOPMENT_TEAM` is set to this fork's team. To build with a different Apple developer account, select your own team in the MenubarManager target's **Signing & Capabilities** tab and change the bundle identifier.
+- The project-level `DEVELOPMENT_TEAM` in `MenubarManager.xcodeproj/project.pbxproj` still holds the original author's team ID (`K2ATHQPJDP`). The target-level setting overrides it, so builds are not affected, but you may want to clear it.
+- Accessibility and Screen Recording permissions are tied to the app's signing identity and bundle ID. After changing either, grant the permissions again in System Settings. If the original Ice is installed, quit or remove it to avoid confusion.
 
-![Menu Bar Layout](https://github.com/user-attachments/assets/095442ba-f2d0-4bb4-9632-91e26ef8d45b)
+### Automatic updates (Sparkle)
 
-#### Customize the menu bar's appearance
+`MenubarManager/Info.plist` contains the original author's update settings:
 
-![Menu Bar Appearance](https://github.com/user-attachments/assets/8c22c185-c3d2-49bb-971e-e1fc17df04b3)
+- `SUFeedURL`: the original appcast URL (`https://jordanbaird.github.io/ice-releases/appcast.xml`)
+- `SUPublicEDKey`: the original author's public signing key
 
-#### Menu bar item search
+If left unchanged, a build with automatic updates enabled may be replaced by the original Ice releases. Choose one of the following:
 
-![Menu Bar Item Search](https://github.com/user-attachments/assets/d1a7df3a-4989-4077-a0b1-8e7d5a1ba5b8)
-
-#### Custom menu bar item spacing
-
-![Menu Bar Item Spacing](https://github.com/user-attachments/assets/b196aa7e-184a-4d4c-b040-502f4aae40a6)
+| Goal | Action |
+| --- | --- |
+| Local testing only | Leave `Info.plist` as is and turn off automatic update checks in settings. Debug builds already block manual update checks (`#if DEBUG` in `UpdatesManager.swift`). |
+| Remove updates entirely | Set `startingUpdater: false` in `UpdatesManager`, remove both keys from `Info.plist`, and hide the update UI in settings. Removing the keys alone is not enough: Sparkle starts at launch and shows an error dialog when they are missing. |
+| Distribute your own builds | Host your own appcast, set its URL as `SUFeedURL`, generate a key pair with Sparkle's `generate_keys`, and set the public key as `SUPublicEDKey`. |
 
 ## License
 
-Ice is available under the [GPL-3.0 license](LICENSE).
+MenubarManager is available under the [GPL-3.0 license](LICENSE).
+
+This project is a fork of [Ice](https://github.com/jordanbaird/Ice), Copyright (C) 2024 Jordan Baird, which is also licensed under GPL-3.0.
