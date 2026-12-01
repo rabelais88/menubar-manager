@@ -103,7 +103,41 @@ struct MenuBarItemRulesView: View {
     @ViewBuilder
     private var menuBarItemsSection: some View {
         sectionTitle("Items in the Menu Bar", subtitle: "Items currently managed by MenubarManager.")
-        idList(managedItems.map { (name: $0.displayName, id: $0.info.description, ruleID: $0.info.namespace.rawValue) })
+        IceGroupBox {
+            if managedItems.isEmpty {
+                Text("None")
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(managedItems, id: \.info) { item in
+                        HStack {
+                            Text(item.displayName)
+                            Spacer()
+                            Text(item.info.description)
+                                .font(.system(.callout, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            sectionPicker(selection: Binding(
+                                get: { itemManager.itemCache.section(for: item) ?? .visible },
+                                set: { newSection in
+                                    Task { await itemManager.moveItem(item, toSection: newSection) }
+                                }
+                            ))
+                            .disabled(!item.isMovable)
+                            Button {
+                                newID = item.info.namespace.rawValue
+                            } label: {
+                                Image(systemName: "plus.circle")
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Use this ID for a new rule")
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder

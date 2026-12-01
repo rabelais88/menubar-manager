@@ -211,6 +211,43 @@ final class MenuBarItemManager: ObservableObject {
         sectionRules[item.info.description] ?? sectionRules[item.info.namespace.rawValue]
     }
 
+    /// Returns the destination that places an item in the given section.
+    private func sectionDestination(
+        for section: MenuBarSection.Name,
+        hiddenControlItem: MenuBarItem,
+        alwaysHiddenControlItem: MenuBarItem?
+    ) -> MoveDestination? {
+        switch section {
+        case .visible:
+            .rightOfItem(hiddenControlItem)
+        case .hidden:
+            .leftOfItem(hiddenControlItem)
+        case .alwaysHidden:
+            alwaysHiddenControlItem.map { .leftOfItem($0) }
+        }
+    }
+
+    /// Moves the given item into the given section.
+    func moveItem(_ item: MenuBarItem, toSection section: MenuBarSection.Name) async {
+        let items = MenuBarItem.getMenuBarItems(onScreenOnly: false, activeSpaceOnly: true)
+        guard
+            item.isMovable,
+            let hiddenControlItem = items.first(where: { $0.info == .hiddenControlItem }),
+            let destination = sectionDestination(
+                for: section,
+                hiddenControlItem: hiddenControlItem,
+                alwaysHiddenControlItem: items.first { $0.info == .alwaysHiddenControlItem }
+            )
+        else {
+            return
+        }
+        do {
+            try await slowMove(item: item, to: destination)
+        } catch {
+            Logger.itemManager.error("Error moving \(item.logString) to section: \(error)")
+        }
+    }
+
     /// Moves cached items into the sections assigned by the manual rules.
     private func applySectionRules() async {
         guard !sectionRules.isEmpty else {
@@ -232,17 +269,12 @@ final class MenuBarItemManager: ObservableObject {
             else {
                 continue
             }
-            let destination: MoveDestination
-            switch target {
-            case .visible:
-                destination = .rightOfItem(hiddenControlItem)
-            case .hidden:
-                destination = .leftOfItem(hiddenControlItem)
-            case .alwaysHidden:
-                guard let alwaysHiddenControlItem else {
-                    continue
-                }
-                destination = .leftOfItem(alwaysHiddenControlItem)
+            guard let destination = sectionDestination(
+                for: target,
+                hiddenControlItem: hiddenControlItem,
+                alwaysHiddenControlItem: alwaysHiddenControlItem
+            ) else {
+                continue
             }
             ruleAttemptedWindowIDs.insert(item.windowID)
             do {
