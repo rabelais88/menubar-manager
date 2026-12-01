@@ -54,7 +54,9 @@ struct SettingsView: View {
                 }
             } header: {
                 Text("MenubarManager")
-                    .font(.system(size: 36, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .foregroundStyle(.primary)
                     .padding(.vertical, 5)
             }

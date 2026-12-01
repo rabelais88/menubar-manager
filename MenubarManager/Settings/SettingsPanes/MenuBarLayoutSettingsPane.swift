@@ -17,6 +17,7 @@ struct MenuBarLayoutSettingsPane: View {
             IceForm(alignment: .leading, spacing: 20) {
                 header
                 layoutBars
+                MenuBarItemRulesView(itemManager: appState.itemManager)
             }
         }
     }

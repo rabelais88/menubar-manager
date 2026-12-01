@@ -97,6 +97,13 @@ final class MenuBarItemManager: ObservableObject {
     /// The manager's menu bar item cache.
     @Published private(set) var itemCache = ItemCache()
 
+    /// Manual rules that pin items to a section, keyed by an app ID
+    /// (bundle identifier) or a full item ID (`namespace:title`).
+    @Published private(set) var sectionRules = [String: MenuBarSection.Name]()
+
+    /// Window identifiers of items that a rule has already tried to move.
+    private var ruleAttemptedWindowIDs = Set<CGWindowID>()
+
     /// The shared app state.
     private(set) weak var appState: AppState?
 
@@ -166,7 +173,84 @@ final class MenuBarItemManager: ObservableObject {
 
     /// Sets up the manager.
     func performSetup() {
+        loadSectionRules()
         configureCancellables()
+    }
+
+    private func loadSectionRules() {
+        guard let stored = Defaults.dictionary(forKey: .itemSectionRules) as? [String: String] else {
+            return
+        }
+        sectionRules = stored.compactMapValues { MenuBarSection.Name(storageKey: $0) }
+    }
+
+    /// Adds or replaces a rule that pins items with the given ID to a section.
+    func setSectionRule(id: String, section: MenuBarSection.Name) {
+        let id = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty else {
+            return
+        }
+        sectionRules[id] = section
+        persistSectionRules()
+        ruleAttemptedWindowIDs.removeAll()
+        Task { await applySectionRules() }
+    }
+
+    /// Removes the rule with the given ID.
+    func removeSectionRule(id: String) {
+        sectionRules[id] = nil
+        persistSectionRules()
+    }
+
+    private func persistSectionRules() {
+        Defaults.set(sectionRules.mapValues(\.storageKey), forKey: .itemSectionRules)
+    }
+
+    /// Returns the section a rule assigns to the given item, if any.
+    private func ruleSection(for item: MenuBarItem) -> MenuBarSection.Name? {
+        sectionRules[item.info.description] ?? sectionRules[item.info.namespace.rawValue]
+    }
+
+    /// Moves cached items into the sections assigned by the manual rules.
+    private func applySectionRules() async {
+        guard !sectionRules.isEmpty else {
+            return
+        }
+        let items = MenuBarItem.getMenuBarItems(onScreenOnly: false, activeSpaceOnly: true)
+        guard let hiddenControlItem = items.first(where: { $0.info == .hiddenControlItem }) else {
+            return
+        }
+        let alwaysHiddenControlItem = items.first { $0.info == .alwaysHiddenControlItem }
+
+        for item in itemCache.managedItems {
+            guard
+                item.isMovable,
+                item.owningApplication != .current,
+                !ruleAttemptedWindowIDs.contains(item.windowID),
+                let target = ruleSection(for: item),
+                itemCache.section(for: item) != target
+            else {
+                continue
+            }
+            let destination: MoveDestination
+            switch target {
+            case .visible:
+                destination = .rightOfItem(hiddenControlItem)
+            case .hidden:
+                destination = .leftOfItem(hiddenControlItem)
+            case .alwaysHidden:
+                guard let alwaysHiddenControlItem else {
+                    continue
+                }
+                destination = .leftOfItem(alwaysHiddenControlItem)
+            }
+            ruleAttemptedWindowIDs.insert(item.windowID)
+            do {
+                try await slowMove(item: item, to: destination)
+            } catch {
+                Logger.itemManager.error("Error applying section rule to \(item.logString): \(error)")
+            }
+        }
     }
 
     /// Configures the internal observers for the manager.
@@ -357,6 +441,7 @@ extension MenuBarItemManager {
                 alwaysHiddenControlItem: alwaysHiddenControlItem,
                 otherItems: items
             )
+            await applySectionRules()
         } catch {
             Logger.itemManager.error("Error enforcing control item order: \(error)")
             Logger.itemManager.debug("Clearing menu bar item cache")

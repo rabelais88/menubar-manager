@@ -167,6 +167,10 @@ extension Defaults {
         case showAllSectionsOnUserDrag = "ShowAllSectionsOnUserDrag"
         case showContextMenuOnRightClick = "ShowContextMenuOnRightClick"
 
+        // MARK: Menu Bar Layout Settings
+
+        case itemSectionRules = "ItemSectionRules"
+
         // MARK: Menu Bar Appearance Settings
 
         case menuBarAppearanceConfigurationV2 = "MenuBarAppearanceConfigurationV2"

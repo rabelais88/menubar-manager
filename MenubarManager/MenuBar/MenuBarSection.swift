@@ -23,6 +23,23 @@ final class MenuBarSection {
             }
         }
 
+        /// A stable string used to persist the section name.
+        var storageKey: String {
+            switch self {
+            case .visible: "visible"
+            case .hidden: "hidden"
+            case .alwaysHidden: "alwaysHidden"
+            }
+        }
+
+        /// Creates a section name from its persisted string.
+        init?(storageKey: String) {
+            guard let name = Self.allCases.first(where: { $0.storageKey == storageKey }) else {
+                return nil
+            }
+            self = name
+        }
+
         /// A string to use for logging purposes.
         var logString: String {
             switch self {
