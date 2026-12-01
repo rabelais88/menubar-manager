@@ -196,6 +196,16 @@ final class MenuBarItemManager: ObservableObject {
         Task { await applySectionRules() }
     }
 
+    /// Remembers the section an item was manually moved to, so it can be
+    /// restored after a relaunch.
+    func rememberSection(_ section: MenuBarSection.Name, for item: MenuBarItem) {
+        guard item.isMovable, item.owningApplication != .current else {
+            return
+        }
+        sectionRules[item.info.description] = section
+        persistSectionRules()
+    }
+
     /// Removes the rule with the given ID.
     func removeSectionRule(id: String) {
         sectionRules[id] = nil
@@ -243,8 +253,16 @@ final class MenuBarItemManager: ObservableObject {
         }
         do {
             try await slowMove(item: item, to: destination)
+            rememberSection(section, for: item)
         } catch {
             Logger.itemManager.error("Error moving \(item.logString) to section: \(error)")
+        }
+    }
+
+    /// Moves all of the given items into the given section, one at a time.
+    func moveItems(_ items: [MenuBarItem], toSection section: MenuBarSection.Name) async {
+        for item in items where item.isMovable && itemCache.section(for: item) != section {
+            await moveItem(item, toSection: section)
         }
     }
 
@@ -281,6 +299,9 @@ final class MenuBarItemManager: ObservableObject {
                 try await slowMove(item: item, to: destination)
             } catch {
                 Logger.itemManager.error("Error applying section rule to \(item.logString): \(error)")
+                // allow a retry on the next cache pass
+                ruleAttemptedWindowIDs.remove(item.windowID)
+                cachedItemWindowIDs.removeAll()
             }
         }
     }

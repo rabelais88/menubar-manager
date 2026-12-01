@@ -14,6 +14,8 @@ struct MenuBarItemRulesView: View {
 
     @State private var newID = ""
     @State private var newSection = MenuBarSection.Name.hidden
+    @State private var bulkSection = MenuBarSection.Name.hidden
+    @State private var isMovingAll = false
     @State private var runningApps = [RunningApp]()
 
     private struct RunningApp: Identifiable {
@@ -102,7 +104,19 @@ struct MenuBarItemRulesView: View {
 
     @ViewBuilder
     private var menuBarItemsSection: some View {
-        sectionTitle("Items in the Menu Bar", subtitle: "Items currently managed by MenubarManager.")
+        HStack {
+            sectionTitle("Items in the Menu Bar", subtitle: "Items currently managed by MenubarManager.")
+            Spacer()
+            sectionPicker(selection: $bulkSection)
+            Button("Move All") {
+                isMovingAll = true
+                Task {
+                    await itemManager.moveItems(managedItems, toSection: bulkSection)
+                    isMovingAll = false
+                }
+            }
+            .disabled(isMovingAll || managedItems.isEmpty)
+        }
         IceGroupBox {
             if managedItems.isEmpty {
                 Text("None")
